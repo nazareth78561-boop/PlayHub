@@ -1,0 +1,53 @@
+name: Build GameChat APK
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK 35
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Generate Gradle wrapper
+        run: |
+          cd game
+          if [ ! -f ./gradlew ]; then
+            curl --fail --location --silent --show-error \
+              --output /tmp/gradle.zip \
+              https://services.gradle.org/distributions/gradle-8.10.2-bin.zip
+            unzip -q /tmp/gradle.zip -d /tmp
+            /tmp/gradle-8.10.2/bin/gradle wrapper --gradle-version 8.10.2
+          fi
+
+      - name: Build debug APK
+        run: cd game && ./gradlew assembleDebug --no-daemon
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: GameChat-debug-apk
+          path: game/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
