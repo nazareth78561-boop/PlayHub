@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "758371943604",
+    "project_id": "playhub-816c4",
+    "storage_bucket": "playhub-816c4.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:758371943604:android:d4386ef8da90f03521c3e1",
+        "android_client_info": {
+          "package_name": "com.gamechat.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "758371943604-n1v3qp773oommbgajj682sk89lg00ojn.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBQLvV5SFkrbSTl5dafCwBpTGETPDzUpXU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "758371943604-n1v3qp773oommbgajj682sk89lg00ojn.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
