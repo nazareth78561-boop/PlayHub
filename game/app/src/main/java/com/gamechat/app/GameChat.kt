@@ -22,17 +22,22 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -101,6 +106,13 @@ private val communities = listOf(
 @Composable
 fun GameChatApp() {
     var selectedTab by remember { mutableIntStateOf(0) }
+    var profileName by remember { mutableStateOf("") }
+    var googleConnected by remember { mutableStateOf(false) }
+    var showCreateDialog by remember { mutableStateOf<String?>(null) }
+    var friendDialogOpen by remember { mutableStateOf(false) }
+    var friendQuery by remember { mutableStateOf("") }
+    val communityItems = remember { mutableStateOf(communities) }
+    val chatItems = remember { mutableStateOf(chats) }
 
     Scaffold(
         containerColor = PageBackground,
@@ -123,16 +135,65 @@ fun GameChatApp() {
             when (selectedTab) {
                 0 -> GamesScreen()
                 1 -> VideosScreen()
-                2 -> ChatsScreen()
-                else -> CommunitiesScreen()
+                2 -> ChatsScreen(
+                    chatItems = chatItems.value,
+                    onAddFriend = { friendDialogOpen = true }
+                )
+                3 -> CommunitiesScreen(
+                    communityItems = communityItems.value,
+                    onCreate = { showCreateDialog = it }
+                )
+                else -> ProfileScreen(
+                    profileName = profileName,
+                    googleConnected = googleConnected,
+                    onProfileNameChange = { profileName = it },
+                    onGoogleToggle = { googleConnected = it }
+                )
             }
         }
+    }
+
+    if (friendDialogOpen) {
+        AddFriendDialog(
+            query = friendQuery,
+            onQueryChange = { friendQuery = it },
+            onDismiss = { friendDialogOpen = false },
+            onAdd = {
+                if (friendQuery.trim().isNotEmpty()) {
+                    chatItems.value = chatItems.value + GameChatItem(
+                        friendQuery.trim(),
+                        "Новий чат",
+                        friendQuery.trim().take(1).uppercase(),
+                        Purple,
+                        null
+                    )
+                    friendQuery = ""
+                    friendDialogOpen = false
+                }
+            }
+        )
+    }
+
+    showCreateDialog?.let { kind ->
+        CreateCommunityDialog(
+            kind = kind,
+            onDismiss = { showCreateDialog = null },
+            onCreate = { name ->
+                communityItems.value = communityItems.value + GameChatItem(
+                    name,
+                    if (kind == "Канал") "Новий канал" else "Нова група",
+                    name.take(2).uppercase(),
+                    Pink
+                )
+                showCreateDialog = null
+            }
+        )
     }
 }
 
 @Composable
 private fun GameChatTopBar(selectedTab: Int) {
-    val titles = listOf("Ігри", "Відео", "Розмови", "Спільноти")
+    val titles = listOf("Ігри", "Відео", "Розмови", "Спільноти", "Профіль")
 
     Row(
         modifier = Modifier
@@ -180,7 +241,8 @@ private fun GameChatBottomBar(
             "🎮" to "Ігри",
             "▶" to "Відео",
             "☵" to "Чати",
-            "◎" to "Спільноти"
+            "◎" to "Спільноти",
+            "●" to "Профіль"
         )
 
         tabs.forEachIndexed { index, (icon, label) ->
@@ -391,16 +453,33 @@ private fun VideoCard(video: GameChatItem) {
 }
 
 @Composable
-private fun ChatsScreen() {
+private fun ChatsScreen(
+    chatItems: List<GameChatItem>,
+    onAddFriend: () -> Unit
+) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         item {
-            SectionTitle("Останні розмови", "")
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Останні розмови",
+                    modifier = Modifier.weight(1f),
+                    color = Ink,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 18.sp
+                )
+                TextButton(onClick = onAddFriend) {
+                    Text("＋ Додати друга", color = Purple)
+                }
+            }
         }
-        items(chats) { chat -> ChatRow(chat) }
+        items(chatItems) { chat -> ChatRow(chat) }
     }
 }
 
@@ -447,16 +526,36 @@ private fun ChatRow(chat: GameChatItem) {
 }
 
 @Composable
-private fun CommunitiesScreen() {
+private fun CommunitiesScreen(
+    communityItems: List<GameChatItem>,
+    onCreate: (String) -> Unit
+) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         item {
-            SectionTitle("Твої спільноти", "Створити")
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Твої спільноти",
+                    modifier = Modifier.weight(1f),
+                    color = Ink,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 18.sp
+                )
+                TextButton(onClick = { onCreate("Група") }) {
+                    Text("＋ Група", color = Purple)
+                }
+                TextButton(onClick = { onCreate("Канал") }) {
+                    Text("Канал", color = Pink)
+                }
+            }
         }
-        items(communities) { community -> CommunityRow(community) }
+        items(communityItems) { community -> CommunityRow(community) }
         item {
             Spacer(Modifier.height(8.dp))
             SectionTitle("Канали та групи", "")
@@ -492,6 +591,188 @@ private fun CommunityRow(community: GameChatItem) {
             Text("›", color = Muted, fontSize = 28.sp)
         }
     }
+}
+
+@Composable
+private fun ProfileScreen(
+    profileName: String,
+    googleConnected: Boolean,
+    onProfileNameChange: (String) -> Unit,
+    onGoogleToggle: (Boolean) -> Unit
+) {
+    var notificationsEnabled by remember { mutableStateOf(true) }
+    var privateProfile by remember { mutableStateOf(false) }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(24.dp),
+                colors = CardDefaults.cardColors(containerColor = CardBackground)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(20.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(84.dp)
+                            .background(Purple, CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = if (profileName.isBlank()) "PH" else profileName.take(2).uppercase(),
+                            color = Color.White,
+                            fontSize = 28.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    OutlinedTextField(
+                        value = profileName,
+                        onValueChange = onProfileNameChange,
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Ім’я профілю") },
+                        singleLine = true
+                    )
+                }
+            }
+        }
+
+        item {
+            SettingsRow(
+                title = "Сповіщення",
+                subtitle = "Повідомлення та новини",
+                checked = notificationsEnabled,
+                onCheckedChange = { notificationsEnabled = it }
+            )
+        }
+
+        item {
+            SettingsRow(
+                title = "Приватний профіль",
+                subtitle = "Показувати лише друзям",
+                checked = privateProfile,
+                onCheckedChange = { privateProfile = it }
+            )
+        }
+
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(containerColor = CardBackground)
+            ) {
+                Row(
+                    modifier = Modifier.padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(46.dp)
+                            .background(Color(0xFFEAF1FF), CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("G", color = Color(0xFF4285F4), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Google", color = Ink, fontWeight = FontWeight.Bold)
+                        Text(
+                            if (googleConnected) "Аккаунт підключено" else "Не підключено",
+                            color = Muted,
+                            fontSize = 12.sp
+                        )
+                    }
+                    TextButton(onClick = { onGoogleToggle(!googleConnected) }) {
+                        Text(if (googleConnected) "Вийти" else "Увійти")
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsRow(
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = CardBackground)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(title, color = Ink, fontWeight = FontWeight.Bold)
+                Text(subtitle, color = Muted, fontSize = 12.sp)
+            }
+            Switch(checked = checked, onCheckedChange = onCheckedChange)
+        }
+    }
+}
+
+@Composable
+private fun AddFriendDialog(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    onDismiss: () -> Unit,
+    onAdd: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Додати друга") },
+        text = {
+            OutlinedTextField(
+                value = query,
+                onValueChange = onQueryChange,
+                label = { Text("Нікнейм або ID користувача") },
+                singleLine = true
+            )
+        },
+        confirmButton = { TextButton(onClick = onAdd) { Text("Додати") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Скасувати") } }
+    )
+}
+
+@Composable
+private fun CreateCommunityDialog(
+    kind: String,
+    onDismiss: () -> Unit,
+    onCreate: (String) -> Unit
+) {
+    var name by remember(kind) { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Створити $kind".lowercase().replaceFirstChar { it.titlecase() }) },
+        text = {
+            OutlinedTextField(
+                value = name,
+                onValueChange = { name = it },
+                label = { Text("Назва $kind".lowercase()) },
+                singleLine = true
+            )
+        },
+        confirmButton = {
+            TextButton(
+                enabled = name.trim().isNotEmpty(),
+                onClick = { onCreate(name.trim()) }
+            ) { Text("Створити") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Скасувати") } }
+    )
 }
 
 @Composable
